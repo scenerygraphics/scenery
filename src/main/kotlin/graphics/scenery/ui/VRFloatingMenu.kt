@@ -7,16 +7,12 @@ import graphics.scenery.OrientedBoundingBox
 import graphics.scenery.Scene
 import graphics.scenery.controls.CursorTool
 import graphics.scenery.controls.OpenXRHMD
-import graphics.scenery.controls.TrackedDevice
-import graphics.scenery.controls.TrackedDeviceType
 import graphics.scenery.controls.TrackerRole
 import graphics.scenery.controls.behaviours.Grabable
 import graphics.scenery.controls.behaviours.Touchable
 import graphics.scenery.controls.behaviours.VRGrab
 import graphics.scenery.controls.behaviours.VRTouch
-import graphics.scenery.utils.extensions.minus
 import graphics.scenery.utils.extensions.plus
-import graphics.scenery.utils.extensions.times
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -39,7 +35,9 @@ class VRFloatingMenu(
     scene: Scene,
     private val hmd: OpenXRHMD,
     cursor: CursorTool,
-    private val camera: Camera?
+    private val camera: Camera?,
+    /** When positioning the menu, use the position provided by this callback. */
+    private var spawnPosition: (() -> Vector3f)?
 ) : VRButtonMenu(
     grabHandle, columnScale,
     Vector3f(positionOffset).add(0f, grabHandle.sizes.y / 2f, 0f),
@@ -51,7 +49,7 @@ class VRFloatingMenu(
     private val handleTouchColor = Vector3f(0.5f, 0.5f, 1.0f)
     private val handleGrabColor = Vector3f(0.4f, 0.4f, 1.0f)
 
-    private val spawnOffset = Vector3f(-0.1f, -.3f, -.35f)
+
 
     var isGrabbing = false
         private set
@@ -87,6 +85,13 @@ class VRFloatingMenu(
                 grabHandle.material().diffuse = handleBaseColor
                 isGrabbing = false
             }, customTip = cursor.cursorPointer, targets = listOf(grabHandle))
+
+        // If no position callback was given, use the default
+        if (spawnPosition == null) {
+            spawnPosition = {
+                headWorldPos().add(headYaw().transform(Vector3f(-0.1f, -.3f, -.35f)))
+            }
+        }
     }
 
     fun getHandlePosition(): Vector3f {
@@ -95,6 +100,11 @@ class VRFloatingMenu(
 
     fun setHandlePosition(pos: Vector3f) {
         grabHandle.spatial().position = pos
+    }
+
+    /** Apply a small delta to the handle position. */
+    fun nudgeHandlePosition(delta: Vector3f) {
+        grabHandle.spatial().position += delta
     }
 
 
@@ -106,13 +116,13 @@ class VRFloatingMenu(
         return Vector3f()
     }
 
-    /** Places the menu next to the user once on first toggle */
+    /** Places the menu next to the user */
     override fun onVisibilityChanged(visible: Boolean) {
         if (!visible) return
         // Regenerate this column's bounding box to be safe
         generateBoundingBox()
         grabHandle.spatial {
-            position = headWorldPos().add(headYaw().transform(Vector3f(spawnOffset)))
+            position = spawnPosition?.invoke() ?: Vector3f()
             needsUpdate = true
         }
         faceHmd(grabHandle)
