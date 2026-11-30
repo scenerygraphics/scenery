@@ -230,7 +230,9 @@ open class Scene : DefaultNode("RootNode"), HasRenderable, HasMaterial, HasSpati
             node.visible && filter(node)
         }).flatMap { (
             if (it is InstancedNode)
-                Stream.concat(Stream.of(it as Node), it.instances.map { instanceNode -> instanceNode as Node }.stream())
+                Stream.concat(Stream.of(it as Node), it.instances.filter { inst ->
+                    inst.visible
+                }.map { instanceNode -> instanceNode as Node }.stream())
             else
                 Stream.of(it)).asSequence()
         }.mapNotNull {
