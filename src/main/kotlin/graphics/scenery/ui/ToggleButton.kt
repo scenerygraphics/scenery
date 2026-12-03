@@ -28,7 +28,8 @@ class ToggleButton(
     pressedColor: Vector3f = Vector3f(0.4f),
     touchingColor: Vector3f = Vector3f(0.7f),
     val default: Boolean = false,
-    textInFront: Boolean = false
+    textInFront: Boolean = false,
+    grabable: Boolean = true
 ) : Button(
     if (default) textTrue else textFalse,
     height,
@@ -37,7 +38,8 @@ class ToggleButton(
     defaultColor = defaultColor,
     pressedColor = pressedColor,
     touchingColor = touchingColor,
-    textInFront = textInFront
+    textInFront = textInFront,
+    grabable = grabable
 ) {
     override var pressed: Boolean = default
         set(value) {

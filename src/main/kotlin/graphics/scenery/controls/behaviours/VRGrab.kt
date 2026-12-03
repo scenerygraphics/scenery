@@ -77,7 +77,7 @@ open class VRGrab(
         }
         selected.forEach {
             onGrab?.invoke(it)
-            it.getAttributeOrNull(Grabable::class.java)?.onGrab?.invoke()
+            it.getAttributeOrNull(Grabable::class.java)?.onGrab?.invoke(it)
             if (!holdToDrag){
                 it.update += dragFunction
             }
@@ -125,7 +125,7 @@ open class VRGrab(
                     }
 
                     onDrag?.invoke(node)
-                    grabable.onDrag?.invoke()
+                    grabable.onDrag?.invoke(node)
                 }
             }
         }
@@ -150,7 +150,7 @@ open class VRGrab(
     private fun releaseDragging() {
         selected.forEach {
             onRelease?.invoke(it)
-            it.getAttributeOrNull(Grabable::class.java)?.onRelease?.invoke()
+            it.getAttributeOrNull(Grabable::class.java)?.onRelease?.invoke(it)
             it.update -= dragFunction
         }
         selected = emptyList()
@@ -171,9 +171,11 @@ open class VRGrab(
             button: List<OpenXRHMD.OpenXRButton>,
             controllerSide: List<TrackerRole>,
             holdToDrag: Boolean = true,
-            onGrab: ((Node, TrackedDevice) -> Unit)? = { _, device -> (hmd as? OpenXRHMD)?.vibrate(device) },
+            onGrab: ((Node, TrackedDevice) -> Unit)? = null,
             onDrag: ((Node, TrackedDevice) -> Unit)? = null,
-            onRelease: ((Node, TrackedDevice) -> Unit)? = null
+            onRelease: ((Node, TrackedDevice) -> Unit)? = null,
+            customTip: Node? = null,
+            vibrate: Boolean = false
         ) : Future<VRGrab> {
             val future = CompletableFuture<VRGrab>()
             hmd.onDeviceConnect { _, device, _ ->
@@ -181,13 +183,20 @@ open class VRGrab(
                     device.model?.let { controller ->
                         if (controllerSide.contains(device.role)) {
                             val name = "VRGrab:${hmd.trackingSystemName}:${device.role}:$button"
+                            val hitBox = customTip?.spatialOrNull()
+                                ?: (controller.children.firstOrNull { it.name == "collider"}
+                                ?: controller.children.first()).spatialOrNull()
+                                ?: throw IllegalArgumentException("Need collider spatial for VRGrab.")
                             val grabBehaviour = VRGrab(
-                                name,
-                                (controller.children.firstOrNull { it.name == "collider"}?: controller.children.first()).spatialOrNull() ?: throw IllegalArgumentException("Need collider spatial for VRGrab."),
-                                { scene.discover(scene, { n -> n.getAttributeOrNull(Grabable::class.java) != null }) },
+                                name, hitBox,
+                                {
+                                    scene.discover(scene, { n -> n.getAttributeOrNull(Grabable::class.java) != null }) },
                                 false,
                                 holdToDrag,
-                                { n -> onGrab?.invoke(n, device) },
+                                { n ->
+                                    onGrab?.invoke(n, device)
+                                    if (vibrate) { hmd.vibrate(device) }
+                                },
                                 { n -> onDrag?.invoke(n, device) },
                                 { n -> onRelease?.invoke(n, device) }
                             )
@@ -216,9 +225,9 @@ open class VRGrab(
  * @param target set to apply movements not to this node but to another
  * */
 open class Grabable(
-    val onGrab: (() -> Unit)? = null,
-    val onDrag: (() -> Unit)? = null,
-    val onRelease: (() -> Unit)? = null,
+    val onGrab: ((Node) -> Unit)? = null,
+    val onDrag: ((Node) -> Unit)? = null,
+    val onRelease: ((Node) -> Unit)? = null,
     val lockRotation: Boolean = false,
     var target: () -> Node? = {null}
 )

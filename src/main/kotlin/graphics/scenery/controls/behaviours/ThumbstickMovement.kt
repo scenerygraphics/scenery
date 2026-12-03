@@ -31,7 +31,8 @@ class ThumbstickMovement(
     val cam: Camera,
     val speedCurveFactor: Float = 1.0f,
     val maxSpeed: Float = 1.5f,
-    gripOffset: Quaternionf = Quaternionf()
+    gripOffset: Quaternionf = Quaternionf(),
+    val moveCallback: ((Vector3f) -> Unit)? = null
 ) {
 
     val logger by lazyLogger()
@@ -56,6 +57,7 @@ class ThumbstickMovement(
         if (cam.lock.tryLock()) {
             try {
                 cam.spatial { position.add(moveVec) }
+                moveCallback?.invoke(moveVec)
             } finally {
                 cam.lock.unlock()
             }
@@ -91,9 +93,10 @@ class ThumbstickMovement(
             cam: Camera,
             speedCurveFactor: Float = 1.0f,
             maxSpeed: Float = 1.5f,
-            gripOffset: Quaternionf = Quaternionf()
+            gripOffset: Quaternionf = Quaternionf(),
+            moveCallback: ((Vector3f) -> Unit)? = null
         ): ThumbstickMovement {
-            val behavior = ThumbstickMovement(hmd, role, cam, speedCurveFactor, maxSpeed, gripOffset)
+            val behavior = ThumbstickMovement(hmd, role, cam, speedCurveFactor, maxSpeed, gripOffset, moveCallback)
             behavior.registerBehavior()
             return behavior
         }
