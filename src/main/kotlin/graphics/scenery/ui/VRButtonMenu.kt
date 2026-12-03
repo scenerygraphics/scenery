@@ -152,7 +152,7 @@ open class VRButtonMenu(
 
         val button = Button(
             text = label, command = command, byTouch = byTouch, stayPressed = stayPressed, depressDelay = depressDelay,
-            defaultColor = color, pressedColor = pressedColor, touchingColor = touchingColor, textInFront = true
+            defaultColor = color, pressedColor = pressedColor, touchingColor = touchingColor, textInFront = true, grabable = false
         )
         column.addChild(button)
         column.onGeometryReady {
@@ -197,7 +197,7 @@ open class VRButtonMenu(
 
         val button = ToggleButton(labelFalse, labelTrue, command = command, byTouch = byTouch,
             defaultColor = color, pressedColor = pressedColor, touchingColor = touchingColor,
-            default = defaultState, textInFront = true
+            default = defaultState, textInFront = true, grabable = false
         )
 
         column.addChild(button)
