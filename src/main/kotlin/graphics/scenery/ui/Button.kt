@@ -28,9 +28,10 @@ open class Button(
     var defaultColor: Vector3f = Vector3f(1f),
     var pressedColor: Vector3f = Vector3f(0.4f),
     var touchingColor: Vector3f = Vector3f(0.7f),
-    textInFront: Boolean = false
+    textInFront: Boolean = false,
+    grabable: Boolean = true
 ) :
-    TextBox(text, height = height, textInFront = textInFront) {
+    TextBox(text, height = height, textInFront = textInFront, grabable = grabable) {
     /** Flag that determines whether the button is ready to be released from depressDelay. */
     private var depressReady = true
 
