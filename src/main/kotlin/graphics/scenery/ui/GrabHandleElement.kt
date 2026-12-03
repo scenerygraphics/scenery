@@ -19,7 +19,8 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.atan2
 
-/** A grabbable handle to which other UI elements can be parented to. */
+/** A grabbable handle to which other UI elements can be parented to. [VRGrab.createAndSet] and [VRTouch.createAndSet]
+ * need to be called externally, once for all elements in the scene. */
 open class GrabHandleElement(
     val handle: Box = Box(Vector3f(0.2f, 0.02f, 0.02f)),
     scene: Scene,
@@ -37,6 +38,7 @@ open class GrabHandleElement(
         private set
 
     init {
+        logger.debug("Running GrabHandle init")
         handle.material().diffuse = handleBaseColor
 
         if (handle.boundingBox == null) {handle.generateBoundingBox()}
@@ -51,25 +53,20 @@ open class GrabHandleElement(
             )
         )
 
-        VRTouch.createAndSet(scene, hmd, listOf(TrackerRole.RightHand), true,
-            customTip = cursor.cursorPointer
-        )
-
-        handle.addAttribute(Grabable::class.java, Grabable(lockRotation = false))
-
-        VRGrab.createAndSet(scene, hmd, listOf(OpenXRHMD.OpenXRButton.Trigger),
-            listOf(TrackerRole.RightHand),
-            onGrab = { _, _ ->
+        handle.addAttribute(Grabable::class.java, Grabable(lockRotation = false,
+            onGrab = {
+                logger.debug("Started grabbing handle")
                 isGrabbing = true
                 handle.material().diffuse = handleGrabColor
             },
-            onDrag = { node, _ ->
+            onDrag = { node ->
                 lockToYaw(node)
             },
-            onRelease = { _, _ ->
+            onRelease = {
                 handle.material().diffuse = handleBaseColor
                 isGrabbing = false
-            }, customTip = cursor.cursorPointer, targets = listOf(handle))
+            }
+        ))
 
         // If no position callback was given, use the default
         if (spawnPosition == null) {
@@ -89,7 +86,7 @@ open class GrabHandleElement(
 
     /** Apply a small delta to the handle position. */
     fun nudgeHandlePosition(delta: Vector3f) {
-        handle.spatial().position + delta
+        handle.spatial().position += delta
     }
 
 
@@ -139,5 +136,11 @@ open class GrabHandleElement(
             local.z.coerceIn(bb.min.z, bb.max.z)
         )
         return world.transformPosition(local).distance(worldPos)
+    }
+
+    /** True if [worldPos] is within [threshold] meters of the handle. */
+    open fun isCursorNear(worldPos: Vector3f, threshold: Float = 0.03f): Boolean {
+        if (isGrabbing) return true
+        return distanceToBox(handle, handle.boundingBox, worldPos) < threshold
     }
 }

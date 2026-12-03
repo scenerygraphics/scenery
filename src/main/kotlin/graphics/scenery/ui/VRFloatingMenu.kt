@@ -54,7 +54,7 @@ class VRFloatingMenu(
         if (!isMenuVisible) return false
         if (grabber.isGrabbing) return true
         val col = currentColumn()
-        return grabber.distanceToBox(grabber.handle, grabber.boundingBox, worldPos) < threshold ||
+        return grabber.isCursorNear(worldPos, threshold) ||
             grabber.distanceToBox(col, boundingBox, worldPos) < threshold
     }
 }
