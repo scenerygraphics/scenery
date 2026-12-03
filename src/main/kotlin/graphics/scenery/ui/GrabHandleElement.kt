@@ -22,14 +22,14 @@ import kotlin.math.atan2
 /** A grabbable handle to which other UI elements can be parented to. [VRGrab.createAndSet] and [VRTouch.createAndSet]
  * need to be called externally, once for all elements in the scene. */
 open class GrabHandleElement(
-    val handle: Box = Box(Vector3f(0.2f, 0.02f, 0.02f)),
     scene: Scene,
     private val hmd: OpenXRHMD,
     cursor: CursorTool,
     private val camera: Camera?,
     /** When positioning the menu, use the position provided by this callback. */
-    var spawnPosition: (() -> Vector3f)?
-) : Mesh("GrabHandle") {
+    var spawnPosition: (() -> Vector3f)?,
+    val dragCallback: ((Node) -> Unit)? = null
+) : Box(Vector3f(0.2f, 0.02f, 0.02f)) {
     private val handleBaseColor = Vector3f(0.6f, 0.6f, 1.0f)
     private val handleTouchColor = Vector3f(0.5f, 0.5f, 1.0f)
     private val handleGrabColor = Vector3f(0.4f, 0.4f, 1.0f)
@@ -39,31 +39,31 @@ open class GrabHandleElement(
 
     init {
         logger.debug("Running GrabHandle init")
-        handle.material().diffuse = handleBaseColor
+        material().diffuse = handleBaseColor
 
-        if (handle.boundingBox == null) {handle.generateBoundingBox()}
-        scene.addChild(handle)
-        this.boundingBox = handle.boundingBox
+        if (boundingBox == null) {generateBoundingBox()}
+        scene.addChild(this)
 
-        handle.addAttribute(
+        addAttribute(
             Touchable::class.java, Touchable(
-                onTouch = { handle.material().diffuse = handleTouchColor },
-                onRelease = { handle.material().diffuse = handleBaseColor },
+                onTouch = { material().diffuse = handleTouchColor },
+                onRelease = { material().diffuse = handleBaseColor },
                 onHoldChangeDiffuseTo = null
             )
         )
 
-        handle.addAttribute(Grabable::class.java, Grabable(lockRotation = false,
+        addAttribute(Grabable::class.java, Grabable(lockRotation = false,
             onGrab = {
                 logger.debug("Started grabbing handle")
                 isGrabbing = true
-                handle.material().diffuse = handleGrabColor
+                material().diffuse = handleGrabColor
             },
             onDrag = { node ->
                 lockToYaw(node)
+                dragCallback?.invoke(node)
             },
             onRelease = {
-                handle.material().diffuse = handleBaseColor
+                material().diffuse = handleBaseColor
                 isGrabbing = false
             }
         ))
@@ -77,16 +77,16 @@ open class GrabHandleElement(
     }
 
     fun getHandlePosition(): Vector3f {
-        return Vector3f(handle.spatial().position)
+        return Vector3f(spatial().position)
     }
 
     fun setHandlePosition(pos: Vector3f) {
-        handle.spatial().position = pos
+        spatial().position = pos
     }
 
     /** Apply a small delta to the handle position. */
     fun nudgeHandlePosition(delta: Vector3f) {
-        handle.spatial().position += delta
+        spatial().position += delta
     }
 
 
@@ -115,7 +115,7 @@ open class GrabHandleElement(
         return Quaternionf().rotationY(atan2(-fwd.x, -fwd.z))
     }
 
-    fun faceHmd(node: Node = handle) {
+    fun faceHmd(node: Node = this) {
         node.ifSpatial {
             val dir = headWorldPos().sub(position).mul(1f, 0f, 1f)
             if (dir.lengthSquared() > 1e-6f) {
@@ -141,6 +141,6 @@ open class GrabHandleElement(
     /** True if [worldPos] is within [threshold] meters of the handle. */
     open fun isCursorNear(worldPos: Vector3f, threshold: Float = 0.03f): Boolean {
         if (isGrabbing) return true
-        return distanceToBox(handle, handle.boundingBox, worldPos) < threshold
+        return distanceToBox(this, boundingBox, worldPos) < threshold
     }
 }

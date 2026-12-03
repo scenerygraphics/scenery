@@ -16,7 +16,6 @@ class VRFloatingMenu(
     columnScale: Float = 0.04f,
     /** Gap between the top of the grab handle and the bottom of the menu. */
     positionOffset: Vector3f = Vector3f(0f, 0.02f, 0f),
-
     defaultColor: Vector3f = Vector3f(0.8f),
     defaultPressedColor: Vector3f = Vector3f(0.95f, 0.35f, 0.25f),
     defaultTouchingColor: Vector3f = Vector3f(0.8f, 0.71f, 0.71f),
@@ -27,22 +26,21 @@ class VRFloatingMenu(
     cursor: CursorTool,
     camera: Camera?,
     /** When positioning the menu, use the position provided by this callback. */
-    spawnPosition: (() -> Vector3f)?
+    spawnPosition: (() -> Vector3f)?,
+    val grabber: GrabHandleElement = GrabHandleElement(scene, hmd, cursor, camera, spawnPosition)
 ) : VRButtonMenu(
-    grabHandle, columnScale,
+    grabber, columnScale,
     Vector3f(positionOffset).add(0f, grabHandle.sizes.y / 2f, 0f),
     Quaternionf(),
     defaultColor, defaultPressedColor, defaultTouchingColor, debug,
     Gui3DElement.Anchor.Bottom, true
 ) {
-    val grabber = GrabHandleElement(grabHandle, scene, hmd, cursor, camera, spawnPosition)
-
     /** Places the menu next to the user */
     override fun onVisibilityChanged(visible: Boolean) {
         if (!visible) return
         // Regenerate this column's bounding box to be safe
         generateBoundingBox()
-        grabber.handle.spatial {
+        grabber.spatial {
             position = grabber.spawnPosition?.invoke() ?: Vector3f()
             needsUpdate = true
         }
